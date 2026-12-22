@@ -52,6 +52,12 @@ python scripts/sample_deck.py en
 python scripts/sample_deck.py zh
 ```
 
+## SDL and lab-automation reports / SDL 進度報告
+
+[references/sdl-progress-report.md](references/sdl-progress-report.md) adds a story order and rules for progress reports on self-driving labs. `scripts/sim_video.py` puts explanatory text on simulation frames; it also needs `numpy` and `ffmpeg`.
+
+[references/sdl-progress-report.md](references/sdl-progress-report.md) 是自動化實驗室進度報告的講述順序和規則。`scripts/sim_video.py` 可在模擬畫面加上說明文字，另外需要 `numpy` 和 `ffmpeg`。
+
 ## Credits and licence / 來源與授權
 
 MIT, see [LICENSE](LICENSE). `scripts/slide_kit.py` is adapted from [paper-sharing-skills](https://github.com/Ashur5457/paper-sharing-skills) by whats2000, MIT, see [LICENSE-slide_kit](LICENSE-slide_kit). The layout builds on the workflow of its `paper-discussion-slides` skill.
