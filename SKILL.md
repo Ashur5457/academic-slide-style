@@ -1,6 +1,6 @@
 ---
 name: academic-slide-style
-description: House style for academic talks in English or Traditional Chinese (學術簡報風格): burgundy title bar, grey and bright-red emphasis, thin bottom line with a large page number, and a cover schematic drawn from the talk's own content. Use whenever making or restyling an academic, research, lab meeting or conference slide deck, 學術簡報, 研究報告簡報 or 論文分享簡報, unless the user names another template.
+description: House style for academic talks in English or Traditional Chinese (學術簡報風格): burgundy title bar, grey and bright-red emphasis, thin bottom line with a large page number, and a cover schematic drawn from the talk's own content. Use whenever making or restyling an academic, research, lab meeting or conference slide deck, 學術簡報, 研究報告簡報 or 論文分享簡報, including progress reports on self-driving labs and lab automation (SDL、自動化實驗進度報告), unless the user names another template.
 ---
 
 # Academic slide style / 學術簡報風格
@@ -10,6 +10,10 @@ Decks may be in English or Traditional Chinese; write in the language the user a
 簡報可用英文或繁體中文，依使用者指定的語言撰寫，版面相同。字型：英數 Arial，中文微軟正黑體。
 
 If the `paper-discussion-slides` skill is available, follow its workflow (define the problem, budget by key points, progressive builds). This skill replaces its template and its full spoken script.
+
+For a progress report on a self-driving lab (SDL), robot arm or lab automation, also read `references/sdl-progress-report.md`: story order, simulation videos with explanatory text, and marking what is untested. Skip it for other talks.
+
+報告自動化實驗室（SDL）、機器手臂或實驗自動化的進度時，另外讀 `references/sdl-progress-report.md`：講述順序、加上說明文字的模擬影片、標明還沒實測的內容。其他簡報不用讀。
 
 ## Speaker notes / 備忘稿
 
@@ -79,6 +83,16 @@ Ask of every slide, while writing it and again before handing over:
 1. **這個觀眾看得懂嗎？** 寫出名詞並用白話解釋，刪掉重點用不到的內容。
 2. **這一頁和前面有什麼關聯？** 如果一句話說不出來，就調整順序、改寫或移除。岔題的頁面帶來的混亂，通常比資訊更多。
 
+## Videos, sources and backup pages / 影片、來源與備用頁
+
+- **Videos:** use `tagged_video`. It loops, muted, with a red "Video 1, 2, 3" badge at the top right that tells the presenter it can be played. After going back a slide a video may not start by itself; a click on the badge restarts it, a click on the video pauses it.
+- **Sources:** mark cited work as [1], [2] in the small line next to the figure or claim, and list them with `references` as the last visible page. Skip the page when nothing is cited. Label unpublished sources as internal (內部資料).
+- **Backup pages:** `backup(slide)` hides a slide from the show. Put them after the references. LibreOffice leaves hidden slides out when rendering, so check them in an unhidden copy.
+
+- **影片：** 用 `tagged_video`，會靜音循環播放，右上角有紅色「Video 1、2、3」標籤提醒可以播放。往回翻頁時影片可能不會自動開始，點標籤會從頭播，點影片本身會暫停或繼續。
+- **來源：** 在圖或說法旁的小字標 [1]、[2]，最後用 `references` 列出參考文獻頁；沒有引用就不用這頁。未發表的來源註明「內部資料」。
+- **備用頁：** `backup(slide)` 讓該頁放映時跳過，放在參考文獻後面。LibreOffice 轉檔會略過隱藏頁，要另存一份取消隱藏的來檢查。
+
 ## Cropping figures / 裁切圖
 
 When a slide uses one panel of a larger figure:
@@ -108,8 +122,11 @@ icon = save_icon(fig, "icon.png")
 cover(prs, ["Title line 1", "Title line 2"], "Subtitle", "Presenter", "Date", icon, alt="what the schematic shows")
 outline(prs, [("01", "Section title", "One line")], answer="The answer in one sentence")
 section(prs, "01", "Section title", "One line", icon)
-s = page(prs, "The title states the conclusion", 2)   # content area: x 72-1848, y 130-1040
+s = page(prs, "The title states the conclusion")   # numbered by position; content area: x 72-1848, y 130-1040
 notes(s, "Cues: ...\nHow: ...")
+tagged_video(s, "run.mp4", 72, 130, 1090, 613, poster="run.jpg", alt="what it shows, 3x speed")
+references(prs, ["Author, A. et al. Title. Journal 1, 23 (2026). doi:..."])
+backup(page(prs, "An extra page for questions"))
 prs.save("deck.pptx")
 ```
 
@@ -127,5 +144,7 @@ Render every slide and look at it before handing over. Keep titles to one line: 
 - [ ] No text in the footer apart from the page number
 - [ ] Callouts are light grey, red text, bright-red frame, with an arrow
 - [ ] Every slide has short cue notes (cues and how to say it), not a full script
+- [ ] Every video has its badge and was played once in PowerPoint
+- [ ] Every [n] on a slide is in the reference list, and the other way round
 - [ ] Titles are conclusions and fit on one line
 - [ ] In Chinese decks every term has its proper name and a plain explanation on first use
