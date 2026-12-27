@@ -436,12 +436,35 @@ def video(slide, path, x, y, w, h, poster=None, autoplay=True, loop=True, mute=T
                                 poster_frame_image=poster, mime_type=mime)
     el = mv._element
     spid = el.find('.//' + qn('p:cNvPr')).get('id')
-    _VIDEOS.setdefault(id(slide._element), []).append((spid, autoplay, loop, mute))
+    _VIDEOS.setdefault(slide._element, []).append((spid, autoplay, loop, mute))
     _video_timing(slide)
     return [el], box
 
 
-_VIDEOS = {}   # slide element id -> [(shape id, autoplay, loop, mute)]
+_VIDEOS = {}   # slide element -> [(shape id, autoplay, loop, mute)]; the element as key keeps it alive, so its id is never reused
+_REPLAY = {}   # slide element -> {video shape id: (badge shape ids, length in ms)}
+
+
+def video_replay(slide, video_id, badge_ids, ms):
+    """click a badge shape to restart the video, click the video itself to pause or resume"""
+    _REPLAY.setdefault(slide._element, {})[video_id] = (badge_ids, ms)
+    _video_timing(slide)
+
+
+def _click_seq(nid, trigger, cmd, dur, preset):
+    """one interactive sequence: a click on shape `trigger` sends `cmd` to a video; cmd = (command, video shape id)"""
+    i, j, k, e, c = (nid() for _ in range(5))
+    target = f'<p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="{trigger}"/></p:tgtEl></p:cond>'
+    now = '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
+    return (f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="{i}" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" '
+            f'nodeType="interactiveSeq"><p:stCondLst>{target}</p:stCondLst>'
+            f'<p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst>'
+            f'<p:par><p:cTn id="{j}" fill="hold">{now}<p:childTnLst><p:par><p:cTn id="{k}" fill="hold">{now}<p:childTnLst>'
+            f'<p:par><p:cTn id="{e}" presetID="{preset}" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect">{now}'
+            f'<p:childTnLst><p:cmd type="call" cmd="{cmd[0]}"><p:cBhvr><p:cTn id="{c}" dur="{dur}" fill="hold"/>'
+            f'<p:tgtEl><p:spTgt spid="{cmd[1]}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>'
+            f'</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>'
+            f'<p:nextCondLst>{target}</p:nextCondLst></p:seq>')
 
 
 def _video_timing(slide):
@@ -449,7 +472,8 @@ def _video_timing(slide):
     from lxml import etree
     P = 'http://schemas.openxmlformats.org/presentationml/2006/main'
     sld = slide._element
-    vids = _VIDEOS.get(id(sld), [])
+    vids = _VIDEOS.get(sld, [])
+    replay = _REPLAY.get(sld, {})
     old = sld.find(qn('p:timing'))
     if old is not None:
         sld.remove(old)
@@ -467,10 +491,11 @@ def _video_timing(slide):
         outer, inner = nid(), nid()
         calls = []
         for k, (i, _, _, _) in enumerate(autos):
+            length = replay[i][1] if i in replay else 'indefinite'
             calls.append(
                 f'<p:par><p:cTn id="{nid()}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" '
                 f'nodeType="{"afterEffect" if k == 0 else "withEffect"}"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-                f'<p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{nid()}" dur="indefinite" fill="hold"/>'
+                f'<p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{nid()}" dur="{length}" fill="hold"/>'
                 f'<p:tgtEl><p:spTgt spid="{i}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>')
         seq = (f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
                f'<p:par><p:cTn id="{outer}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/>'
@@ -480,6 +505,9 @@ def _video_timing(slide):
                '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>'
                '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
                '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>')
+    for i, (badges, ms) in replay.items():
+        seq += _click_seq(nid, i, ('togglePause', i), 1, 2)
+        seq += ''.join(_click_seq(nid, b, ('playFrom(0.0)', i), ms, 1) for b in badges)
     media = []
     for i, _, lp, mu in vids:
         rep = ' repeatCount="indefinite"' if lp else ''
